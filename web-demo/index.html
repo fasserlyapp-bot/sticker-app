@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملصقات وشّك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap">
+<style>
+/* VOICE: playful, chatty, Egyptian; a toy you try in ten seconds
+   IDEA: a WhatsApp sticker sheet: die-cut faces with white borders on a chat wallpaper
+   PICTURE: the live sticker grid itself, filling the screen as it's made
+   COLOUR and TYPE: deep chat teal ground, sticker-white, one sunny yellow accent; Cairo 900 + Cairo
+   LAYOUT: one calm column: photo, adjust, make, then the sheet and the save buttons */
+:root{color-scheme:light dark;--bg:light-dark(#e7f0ec,#0d1f1c);--wall:light-dark(#d6e6df,#12302b);--card:light-dark(#ffffff,#16332e);--ink:light-dark(#10211d,#eaf4f0);--muted:light-dark(#4d625c,#a6bdb6);--teal:#075e54;--sun:#ffd23f;--line:light-dark(#c4d6cf,#28504a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--teal);color:#fff;padding:22px max(5vw,16px) 26px}
+header h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.1;font-weight:900}
+header p{margin:6px 0 0;opacity:.9;max-width:36em}
+main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 1px 0 var(--line)}
+.pick{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.ph{width:150px;height:150px;border-radius:50%;background:var(--wall);display:grid;place-items:center;overflow:hidden;border:5px solid #fff;box-shadow:0 2px 10px #0002;font-size:48px}
+.ph canvas{width:100%;height:100%}
+label{font-weight:700;display:block;margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border:0;border-radius:14px;font:700 17px Cairo,sans-serif;cursor:pointer;background:var(--wall);color:var(--ink)}
+.btn.main{background:var(--sun);color:#1b1500;width:100%;font-size:19px;margin-top:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=text]{width:100%;font:16px Cairo,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+input[type=range]{width:100%;accent-color:var(--teal);height:32px}
+.sl{display:grid;gap:4px;margin-top:10px}
+.sl span{font-size:14px;color:var(--muted)}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+.bar{height:10px;border-radius:9px;background:var(--wall);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+.sheet{background:var(--wall);border-radius:20px;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px;min-height:120px}
+.sheet button{position:relative;background:none;border:0;padding:0;cursor:pointer;border-radius:12px}
+.sheet img{width:100%;display:block;aspect-ratio:1}
+.sheet .tag{position:absolute;top:2px;left:2px;background:var(--teal);color:#fff;font-size:13px;padding:0 7px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.row .btn{flex:1 1 200px}
+.msg{min-height:1.6em;font-weight:700}
+.err{color:#d6336c}
+ol{padding-inline-start:20px;margin:6px 0 0}
+.hidden{display:none!important}
+@media(max-width:520px){.pick{grid-template-columns:1fr;justify-items:center;text-align:center}.pick>div:last-child{width:100%}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ملصقات وشّك</h1>
+  <p>ارفع صورة لوشّك، وخد ٣٠ ملصق للواتساب: ٢٤ ثابت و٦ متحركين.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="pick">
+      <div class="ph" id="ph">📷</div>
+      <div>
+        <label class="btn" for="file" id="fileBtn">اختار صورة</label>
+        <input type="file" id="file" accept="image/*">
+        <p class="hint">صورة واضحة، وشّك في النص وباصص للكاميرا.</p>
+        <div id="adj" class="hidden">
+          <div class="sl"><span>تكبير</span><input type="range" id="zoom" min="1" max="3" step="0.05" value="1.2" aria-label="تكبير"></div>
+          <div class="sl"><span>فوق وتحت</span><input type="range" id="py" min="-0.5" max="0.5" step="0.01" value="-0.08" aria-label="فوق وتحت"></div>
+          <div class="sl"><span>يمين وشمال</span><input type="range" id="px" min="-0.5" max="0.5" step="0.01" value="0" aria-label="يمين وشمال"></div>
+        </div>
+      </div>
+    </div>
+    <div class="sl" style="margin-top:14px"><label for="pack">اسم الحزمة</label><input type="text" id="pack" maxlength="40" placeholder="ملصقاتي"></div>
+    <button class="btn main" id="go" disabled>اعمل الملصقات</button>
+  </section>
+
+  <section class="card hidden" id="out">
+    <div class="msg" id="msg">بنعمل الملصقات...</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="sheet" id="sheet"></div>
+    <p class="hint">دوس على أي ملصق عشان تحفظه لوحده.</p>
+    <div class="row">
+      <button class="btn main" id="zip" disabled>احفظ الـ ٣٠ ملصق (ملف zip)</button>
+    </div>
+    <p class="msg err" id="err"></p>
+  </section>
+
+  <section class="card hidden" id="how">
+    <label>أحطهم في الواتساب إزاي؟</label>
+    <ol>
+      <li>احفظ الملصقات (الملف المضغوط أو كل واحد لوحده).</li>
+      <li>نزّل من المتجر تطبيق بيضيف ملصقات للواتساب، زي "Sticker Maker".</li>
+      <li>اعمل حزمة جديدة، واختار الملصقات، ودوس "Add to WhatsApp".</li>
+    </ol>
+    <p class="hint">ده وضع التجربة: صورتك نفسها بتأثيرات. التعابير الحقيقية (وشّك بيضحك ويغمز) محتاجة الذكاء الاصطناعي في النسخة الكاملة.</p>
+  </section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const S = 512, M = 16, CAP = 110;
+
+// caption, emoji, rotate, tint  |  animated: anim kind
+const EXP = [
+  ['laugh','هههههه','😂',-6],['smile','تمام','😊',0],['big_grin','حبيبي','😁',5],['wink','فاهمني؟','😉',-8],
+  ['shock','ايه ده!','😱',0,'#ffe066'],['surprised','بجد؟','😯',6],['sad','زعلان','😢',0,'#5c7cfa'],['angry','انا متضايق','😡',0,'#ff6b6b'],
+  ['thinking','استنى افكر','🤔',10],['side_eye','امممم','👀',-4],['eye_roll','يا سلام','🙄',4],['sleepy','هنام','😴',-14,'#748ffc'],
+  ['kiss','بوسة','😘',8],['love','بحبك','😍',-5,'#ff8fab'],['cool','روقان','😎',-10],['cry','هعيط','😭',0,'#4dabf7'],
+  ['scared','يا نهار!','😨',12],['confused','مش فاهم','😕',15],['smirk','اه طبعا','😏',6],['disgust','ايه القرف ده','🤢',-6,'#69db7c'],
+  ['proud','انا جامد','💪',0],['nervous','هيييه','😬',-4],['look_up','يا رب','🙏',0],['good_morning','صباح الخير','☀️',-6,'#ffd43b'],
+].map(([id,cap,emo,rot,tint]) => ({id,cap,emo,rot,tint}));
+const ANIM = [
+  ['anim_laugh','هههههه','🤣','shake'],['anim_wink','فاهمني؟','😉','tilt'],['anim_no','لأ لأ','🙅','shake'],
+  ['anim_yes','ماشي','👍','bounce'],['anim_shock','ايه ده!','😱','zoom'],['anim_talk','بقولك ايه','🗣️','bounce'],
+].map(([id,cap,emo,anim]) => ({id,cap,emo,anim,animated:true}));
+
+let img = null, results = [], downloads = null, busy = false;
+window.claude?.use?.('downloads').then((d) => { downloads = d; }).catch(() => {});
+
+// ---------- photo + crop ----------
+$('file').addEventListener('change', async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    img = bmp;
+    $('adj').classList.remove('hidden');
+    $('go').disabled = false;
+    $('fileBtn').textContent = 'غيّر الصورة';
+    preview();
+  } catch { $('ph').textContent = '⚠️'; }
+});
+['zoom','py','px'].forEach((id) => $(id).addEventListener('input', preview));
+
+function faceCanvas(size) {
+  const c = new OffscreenCanvas(size, size), x = c.getContext('2d');
+  const side = Math.min(img.width, img.height) / +$('zoom').value;
+  const cx = img.width / 2 + +$('px').value * img.width, cy = img.height / 2 + +$('py').value * img.height;
+  x.beginPath(); x.arc(size/2, size/2, size/2, 0, Math.PI*2); x.clip();
+  x.drawImage(img, cx - side/2, cy - side/2, side, side, 0, 0, size, size);
+  return c;
+}
+function preview() {
+  if (!img) return;
+  let c = $('ph').querySelector('canvas');
+  if (!c) { $('ph').textContent = ''; c = document.createElement('canvas'); c.width = c.height = 300; $('ph').appendChild(c); }
+  const x = c.getContext('2d'); x.clearRect(0,0,300,300); x.drawImage(faceCanvas(300), 0, 0);
+}
+
+// ---------- drawing one sticker frame ----------
+function frame(face, o) {
+  const c = new OffscreenCanvas(S, S), x = c.getContext('2d');
+  const areaH = S - M*2 - (CAP - 30);
+  const d = Math.min(S - M*2, areaH) * (o.scale || 1) - 24;
+  const cx = S/2 + (o.dx || 0), cy = M + areaH/2 + (o.dy || 0);
+  x.save(); x.translate(cx, cy); x.rotate((o.rot || 0) * Math.PI/180);
+  x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 8;
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, d/2 + 10, 0, Math.PI*2); x.fill();
+  x.shadowColor = 'transparent';
+  x.drawImage(face, -d/2, -d/2, d, d);
+  if (o.tint) {
+    x.globalCompositeOperation = 'soft-light';
+    x.fillStyle = o.tint; x.beginPath(); x.arc(0, 0, d/2, 0, Math.PI*2); x.fill();
+    x.globalCompositeOperation = 'source-over';
+  }
+  x.restore();
+  if (o.emo) { x.font = '96px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.emo, S - M - 58, M + 58); }
+  const len = [...o.cap].length;
+  x.font = `900 ${len > 10 ? 52 : len > 7 ? 62 : 72}px Cairo, sans-serif`;
+  x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = '#111'; x.fillStyle = '#fff';
+  x.strokeText(o.cap, S/2, S - 28); x.fillText(o.cap, S/2, S - 28);
+  return c;
+}
+
+function animFrames(kind) {
+  return Array.from({ length: 8 }, (_, i) => {
+    const t = i / 8 * Math.PI * 2;
+    if (kind === 'shake') return { rot: Math.sin(t) * 12 };
+    if (kind === 'bounce') return { dy: -Math.abs(Math.sin(t)) * 30 };
+    if (kind === 'zoom') return { scale: 0.85 + 0.25 * Math.abs(Math.sin(t/2)) };
+    return { rot: Math.sin(t) * 8, dx: Math.sin(t) * 10 };
+  });
+}
+
+// ---------- WebP encoding ----------
+const webpOK = (() => { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); })();
+async function enc(c, q) { return new Uint8Array(await (await c.convertToBlob({ type: 'image/webp', quality: q })).arrayBuffer()); }
+async function staticWebp(c) {
+  let b;
+  for (const q of [0.85, 0.75, 0.65, 0.5, 0.4, 0.3]) { b = await enc(c, q); if (b.length < 100*1024) break; }
+  return b;
+}
+// Reads the chunks of a RIFF WebP file.
+function chunks(b) {
+  const out = [], v = new DataView(b.buffer, b.byteOffset);
+  for (let p = 12; p + 8 <= b.length;) {
+    const id = String.fromCharCode(...b.subarray(p, p+4)), n = v.getUint32(p+4, true);
+    out.push({ id, raw: b.subarray(p, p + 8 + n + (n & 1)) }); p += 8 + n + (n & 1);
+  }
+  return out;
+}
+const u24 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255];
+function chunk(id, data) {
+  const pad = data.length & 1, b = new Uint8Array(8 + data.length + pad);
+  b.set([...id].map((ch) => ch.charCodeAt(0))); new DataView(b.buffer).setUint32(4, data.length, true); b.set(data, 8); return b;
+}
+function cat(parts) { const n = parts.reduce((a, p) => a + p.length, 0), o = new Uint8Array(n); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; }
+// Joins still WebP frames into one looping animated WebP.
+function animWebp(frames, ms) {
+  const vp8x = chunk('VP8X', new Uint8Array([0x12, 0, 0, 0, ...u24(S-1), ...u24(S-1)]));
+  const anim = chunk('ANIM', new Uint8Array([0, 0, 0, 0, 0, 0]));
+  const anmf = frames.map((f) => {
+    const body = chunks(f).filter((c) => ['ALPH','VP8 ','VP8L'].includes(c.id)).map((c) => c.raw);
+    return chunk('ANMF', cat([new Uint8Array([0,0,0, 0,0,0, ...u24(S-1), ...u24(S-1), ...u24(ms), 0x03]), ...body]));
+  });
+  const body = cat([new TextEncoder().encode('WEBP'), vp8x, anim, ...anmf]);
+  const head = new Uint8Array(8); head.set([82,73,70,70]); new DataView(head.buffer).setUint32(4, body.length, true);
+  return cat([head, body]);
+}
+async function animatedWebp(cs) {
+  for (const q of [0.7, 0.55, 0.4, 0.3, 0.2]) {
+    const fr = []; for (const c of cs) fr.push(await enc(c, q));
+    const w = animWebp(fr, 90); if (w.length < 500*1024) return w;
+  }
+  throw new Error('too big');
+}
+
+// ---------- zip (no compression; WebP is already small) ----------
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = (b) => { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const te = new TextEncoder(), loc = [], cen = []; let off = 0;
+  for (const f of files) {
+    const name = te.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[14,crc,4],[18,n,4],[22,n,4],[26,name.length,2]].forEach(([p,v,s]) => s === 4 ? h.setUint32(p, v, true) : h.setUint16(p, v, true));
+    loc.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[16,crc,4],[20,n,4],[24,n,4],[28,name.length,2],[42,off,4]].forEach(([p,v,s]) => s === 4 ? c.setUint32(p, v, true) : c.setUint16(p, v, true));
+    cen.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + n;
+  }
+  const cd = cat(cen), e = new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,cd.length,4],[16,off,4]].forEach(([p,v,s]) => s === 4 ? e.setUint32(p, v, true) : e.setUint16(p, v, true));
+  return cat([...loc, cd, new Uint8Array(e.buffer)]);
+}
+
+// ---------- make the pack ----------
+$('go').addEventListener('click', async () => {
+  if (!img || busy) return;
+  if (!webpOK) { $('out').classList.remove('hidden'); $('err').textContent = 'المتصفح ده مش بيعمل صور WebP. جرّب Chrome على أندرويد أو الكمبيوتر.'; return; }
+  busy = true; $('go').disabled = true; $('zip').disabled = true; $('err').textContent = '';
+  $('out').classList.remove('hidden'); $('sheet').textContent = ''; results = [];
+  try { await document.fonts.load('900 64px Cairo'); } catch {}
+  const face = faceCanvas(600), all = [...EXP, ...ANIM];
+  for (const [i, e] of all.entries()) {
+    $('msg').textContent = `بنعمل الملصقات... ${i + 1} من ${all.length}`;
+    $('bar').style.width = ((i + 1) / all.length * 100) + '%';
+    try {
+      const data = e.animated
+        ? await animatedWebp(animFrames(e.anim).map((f) => frame(face, { cap: e.cap, emo: e.emo, ...f })))
+        : await staticWebp(frame(face, e));
+      results.push({ ...e, data });
+      const url = URL.createObjectURL(new Blob([data], { type: 'image/webp' }));
+      const b = document.createElement('button');
+      b.setAttribute('aria-label', 'احفظ ' + e.cap);
+      const im = document.createElement('img'); im.src = url; im.alt = e.cap; b.appendChild(im);
+      if (e.animated) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'متحرك'; b.appendChild(t); }
+      b.addEventListener('click', () => save(e.id + '.webp', data.slice(0)));
+      $('sheet').appendChild(b);
+    } catch { /* skip one sticker */ }
+    await new Promise((r) => setTimeout(r));
+  }
+  $('msg').textContent = `خلصنا! ${results.length} ملصق`;
+  $('how').classList.remove('hidden');
+  $('zip').disabled = false; $('go').disabled = false; busy = false;
+});
+
+async function tray(data) {
+  const bmp = await createImageBitmap(new Blob([data], { type: 'image/webp' }));
+  const c = new OffscreenCanvas(96, 96); c.getContext('2d').drawImage(bmp, 0, 0, 96, 96);
+  return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+}
+$('zip').addEventListener('click', async () => {
+  const name = $('pack').value.trim() || 'ملصقاتي', files = [], packs = [];
+  for (const [key, list] of [['static', results.filter((r) => !r.animated)], ['animated', results.filter((r) => r.animated)]]) {
+    if (list.length < 3) continue;
+    files.push({ name: `${key}/tray.png`, data: await tray(list[0].data) });
+    list.forEach((r) => files.push({ name: `${key}/${r.id}.webp`, data: r.data }));
+    packs.push({ identifier: key, name: key === 'animated' ? name + ' (متحرك)' : name, publisher: 'Sticker App', tray_image_file: 'tray.png',
+      image_data_version: '1', avoid_cache: false, animated_sticker_pack: key === 'animated', stickers: list.map((r) => ({ image_file: r.id + '.webp', emojis: [r.emo] })) });
+  }
+  files.push({ name: 'contents.json', data: new TextEncoder().encode(JSON.stringify({ sticker_packs: packs }, null, 2)) });
+  save('stickers.zip', zip(files));
+});
+
+async function save(filename, data) {
+  $('err').textContent = '';
+  if (!downloads) { $('err').textContent = 'الحفظ مش متاح هنا. افتح الصفحة من المتصفح، أو دوس مطوّل على الملصق واحفظ الصورة.'; return; }
+  try { await downloads.save({ filename, data }); }
+  catch (e) {
+    if (e?.code === 'declined') return;
+    $('err').textContent = e?.code === 'host_unavailable'
+      ? 'التطبيق ده مش بيحفظ ملفات. افتح الصفحة من المتصفح على الموبايل أو الكمبيوتر.'
+      : 'الحفظ ماشتغلش. جرّب تاني.';
+  }
+}
+}
+</script>
+</body>
+</html>
