@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: sticker-app
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: REPLICATE_API_TOKEN
+        sync: false
+      - key: REMOVE_BACKGROUND
+        value: "true"

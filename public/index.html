@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ملصقات وشّك</title>
+  <style>
+    :root { --green: #25d366; --dark: #075e54; --bg: #f0f2f5; --text: #1c1e21; --muted: #65676b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: var(--dark); color: #fff; padding: 20px 16px; text-align: center; }
+    header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    header p { margin: 0; opacity: .85; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .drop { border: 2px dashed #c4c4c4; border-radius: 16px; padding: 24px; text-align: center; cursor: pointer; display: block; }
+    .drop img { max-width: 180px; max-height: 180px; border-radius: 50%; object-fit: cover; aspect-ratio: 1; }
+    .drop .hint { color: var(--muted); margin-top: 8px; }
+    input[type=file] { display: none; }
+    label.field { display: block; margin: 16px 0 6px; font-weight: 600; }
+    input[type=text] { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid #ccd0d5; border-radius: 10px; }
+    button, .btn { display: block; width: 100%; padding: 14px; margin-top: 16px; font-size: 1.1rem; font-weight: 700; border: 0; border-radius: 12px; background: var(--green); color: #fff; cursor: pointer; text-align: center; text-decoration: none; }
+    button:disabled { background: #a8dfbd; cursor: wait; }
+    .badge { display: inline-block; font-size: .85rem; padding: 4px 10px; border-radius: 99px; background: #fff3bf; color: #7a5b00; margin-top: 10px; }
+    .badge.ai { background: #d3f9d8; color: #2b8a3e; }
+    .bar { height: 12px; background: #e4e6eb; border-radius: 99px; overflow: hidden; margin-top: 10px; }
+    .bar > div { height: 100%; width: 0; background: var(--green); transition: width .3s; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 12px; }
+    .grid a { display: block; background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 20px 20px; border-radius: 12px; position: relative; }
+    .grid img { width: 100%; display: block; }
+    .grid .tag { position: absolute; top: 4px; left: 4px; background: var(--dark); color: #fff; font-size: .7rem; padding: 2px 6px; border-radius: 6px; }
+    .steps { padding-inline-start: 20px; line-height: 1.8; }
+    .err { color: #c92a2a; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ملصقات وشّك 😄</h1>
+    <p>ارفع صورة واحدة لوشّك، وخد ٣٠ ملصق للواتساب بتعبيرات مختلفة</p>
+  </header>
+  <main>
+    <section class="card" id="formCard">
+      <form id="form">
+        <label class="drop" for="photo">
+          <div id="preview">📷</div>
+          <div class="hint">دوس هنا واختار صورة لوشّك (واضحة، وبصّ للكاميرا)</div>
+        </label>
+        <input type="file" id="photo" name="photo" accept="image/*">
+        <label class="field" for="packName">اسم الحزمة</label>
+        <input type="text" id="packName" name="packName" placeholder="ملصقاتي" maxlength="40">
+        <button id="go" type="submit" disabled>اعمل الملصقات ✨</button>
+      </form>
+      <div id="modeBadge" class="badge"></div>
+    </section>
+
+    <section class="card hidden" id="progressCard">
+      <strong id="progressText">بنجهز الملصقات...</strong>
+      <div class="bar"><div id="bar"></div></div>
+      <div class="grid" id="grid"></div>
+      <p id="error" class="err"></p>
+      <a id="zip" class="btn hidden" download>⬇️ نزّل كل الملصقات (ملف zip)</a>
+    </section>
+
+    <section class="card hidden" id="howCard">
+      <strong>إزاي أحطها في الواتساب؟</strong>
+      <ol class="steps">
+        <li>دوس مطوّل على أي ملصق واحفظه، أو نزّل الملف كله.</li>
+        <li>نزّل من المتجر تطبيق بيضيف ملصقات للواتساب (اكتب في البحث: "Sticker Maker for WhatsApp").</li>
+        <li>افتحه، واعمل حزمة جديدة، واختار الملصقات اللي نزلتها، ودوس "Add to WhatsApp".</li>
+      </ol>
+      <p style="color:var(--muted)">الخطوة الجاية في المشروع: تطبيق موبايل بيضيفهم للواتساب بزرار واحد.</p>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const photo = $('photo');
+
+    fetch('/api/status').then((r) => r.json()).then(({ mode }) => {
+      const b = $('modeBadge');
+      if (mode === 'ai') { b.textContent = '🤖 وضع الذكاء الاصطناعي شغال'; b.classList.add('ai'); }
+      else { b.textContent = '🧪 وضع التجربة: من غير ذكاء اصطناعي، بس تأثيرات على صورتك'; }
+    });
+
+    photo.addEventListener('change', () => {
+      const f = photo.files[0];
+      if (!f) return;
+      $('preview').innerHTML = '';
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      $('preview').appendChild(img);
+      $('go').disabled = false;
+    });
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('go').disabled = true;
+      $('go').textContent = 'استنى شوية...';
+      $('progressCard').classList.remove('hidden');
+      $('grid').innerHTML = '';
+      $('error').textContent = '';
+      $('zip').classList.add('hidden');
+      try {
+        const res = await fetch('/api/generate', { method: 'POST', body: new FormData($('form')) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'حصلت مشكلة');
+        poll(data.jobId);
+      } catch (err) {
+        $('error').textContent = err.message;
+        reset();
+      }
+    });
+
+    function reset() {
+      $('go').disabled = !photo.files[0];
+      $('go').textContent = 'اعمل الملصقات ✨';
+    }
+
+    const shown = new Set();
+    async function poll(id) {
+      const job = await fetch('/api/jobs/' + id).then((r) => r.json());
+      const pct = job.total ? Math.round((job.done / job.total) * 100) : 3;
+      $('bar').style.width = pct + '%';
+      $('progressText').textContent = job.status === 'done'
+        ? `خلصنا! ${job.stickers.length} ملصق 🎉`
+        : `بنعمل الملصقات... ${job.done} من ${job.total || '؟'}`;
+      for (const s of job.stickers) {
+        if (shown.has(s.url)) continue;
+        shown.add(s.url);
+        const a = document.createElement('a');
+        a.href = s.url; a.download = s.file;
+        a.innerHTML = `<img src="${s.url}" alt="${s.caption}" loading="lazy">` + (s.animated ? '<span class="tag">متحرك</span>' : '');
+        $('grid').appendChild(a);
+      }
+      if (job.status === 'working') return setTimeout(() => poll(id), 1500);
+      if (job.status === 'failed') $('error').textContent = 'حصلت مشكلة: ' + job.error;
+      if (job.zip) { $('zip').href = job.zip; $('zip').classList.remove('hidden'); $('howCard').classList.remove('hidden'); }
+      reset();
+    }
+  </script>
+</body>
+</html>
